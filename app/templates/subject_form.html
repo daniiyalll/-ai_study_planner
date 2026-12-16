@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}{{ "Edit" if subject else "Add" }} subject{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ "Edit" if subject else "Add" }} subject</h1>
+<div class="card p-4" style="max-width:560px"><form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="mb-3"><label class="form-label">Name</label>
+<input class="form-control" name="name" required value="{{ subject.name if subject else '' }}"></div>
+<div class="mb-3"><label class="form-label">Difficulty</label>
+<select class="form-select" name="difficulty">{% for d in ['Low','Medium','High'] %}
+<option {% if subject and subject.difficulty==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label">Preparation level (%)</label>
+<input class="form-control" type="number" name="preparation" min="0" max="100" step="1" required value="{{ subject.preparation if subject else 0 }}"></div>
+<div class="mb-3"><label class="form-label">Target study hours</label>
+<input class="form-control" type="number" name="target_hours" min="1" step="0.5" value="{{ subject.target_hours if subject else 10 }}"></div>
+<button class="btn btn-primary">Save subject</button>
+<a class="btn btn-link" href="{{ url_for('main.subjects') }}">Cancel</a>
+</form></div>
+{% endblock %}

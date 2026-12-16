@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Edit exam{% endblock %}
+{% block content %}<h1 class="h3 mb-3">Edit exam</h1>
+<div class="card p-4" style="max-width:560px"><form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="mb-3"><label class="form-label">Title</label><input class="form-control" name="title" value="{{ exam.title }}" required></div>
+<div class="mb-3"><label class="form-label">Subject</label><select class="form-select" name="subject_id">
+{% for s in subjects %}<option value="{{ s.id }}" {% if s.id==exam.subject_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label">Date</label><input class="form-control" type="date" name="exam_date" value="{{ exam.exam_date }}" required></div>
+<div class="mb-3"><label class="form-label">Notes</label><input class="form-control" name="notes" value="{{ exam.notes or '' }}"></div>
+<button class="btn btn-primary">Save</button> <a class="btn btn-link" href="{{ url_for('main.exams') }}">Cancel</a>
+</form></div>{% endblock %}

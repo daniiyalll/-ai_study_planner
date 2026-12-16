@@ -1,0 +1,13 @@
+body { background: #f4f6fb; color: #1f2430; }
+.sidebar { width: 240px; min-height: 100vh; background: linear-gradient(180deg,#243b6b,#17264a); position: sticky; top: 0; height: 100vh; }
+.sidebar a { color: #dbe4ff; text-decoration: none; padding: .45rem .6rem; border-radius: .5rem; }
+.sidebar a:hover { background: rgba(255,255,255,.12); color: #fff; }
+.sidebar .brand { color: #fff; font-weight: 700; font-size: 1.1rem; margin-bottom: 1rem; }
+.main-content { min-width: 0; }
+.card { border: 0; border-radius: 1rem; box-shadow: 0 2px 10px rgba(20,30,60,.07); }
+.stat-number { font-size: 1.8rem; font-weight: 700; }
+.progress { height: 1.1rem; border-radius: 1rem; }
+.answer-box { white-space: pre-wrap; background: #eef4ff; border-radius: 1rem; padding: 1rem; }
+.auth-wrap { max-width: 440px; margin: 6vh auto; }
+.empty-state { text-align: center; color: #6c757d; padding: 2rem 1rem; }
+.badge-High { background: #dc3545; } .badge-Medium { background: #fd7e14; } .badge-Low { background: #198754; }

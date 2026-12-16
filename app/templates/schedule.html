@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Schedule{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<h1 class="h3 mb-0">Schedule</h1>
+<form method="post" action="{{ url_for('main.schedule_generate') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button class="btn btn-primary">Generate next 7 days</button></form></div>
+<p class="text-muted">Blocks are up to 90 minutes with breaks, allocated by subject priority. Regenerating replaces future <em>Scheduled</em> sessions but keeps Completed/Missed history. Marking a session <em>Missed</em> triggers adaptive re-planning.</p>
+{% if not has_subjects %}<div class="card empty-state">Add a <a href="{{ url_for('main.subject_new') }}">subject</a> first.</div>
+{% elif not has_availability %}<div class="card empty-state">Add your <a href="{{ url_for('main.availability') }}">weekly availability</a> first.</div>
+{% elif not grouped %}<div class="card empty-state">No sessions yet — click “Generate next 7 days”.</div>
+{% else %}
+{% for day, sessions in grouped.items() %}
+<div class="card p-3 mb-3"><h2 class="h5">{{ day.strftime('%A %d %b %Y') }}{% if day==today %} <span class="badge bg-primary">today</span>{% endif %}</h2>
+<div class="table-responsive"><table class="table align-middle mb-0">
+<thead><tr><th>Time</th><th>Activity</th><th>Status</th><th class="text-end">Update</th></tr></thead><tbody>
+{% for s in sessions %}<tr class="{{ 'text-muted' if s.kind=='break' }}">
+<td>{{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }}</td>
+<td>{% if s.kind=='break' %}☕ Break{% else %}<strong>{{ s.subject.name if s.subject else 'Study' }}</strong>{% endif %}
+{% if s.note and s.kind!='break' %}<div class="small text-muted">{{ s.note }}</div>{% endif %}</td>
+<td><span class="badge {{ 'bg-success' if s.status=='Completed' else 'bg-danger' if s.status=='Missed' else 'bg-secondary' }}">{{ s.status }}</span></td>
+<td class="text-end">{% if s.kind=='study' %}
+<form class="d-inline-flex gap-1" method="post" action="{{ url_for('main.session_status', session_id=s.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<select class="form-select form-select-sm" name="status">{% for st in ['Scheduled','Completed','Missed'] %}
+<option {% if s.status==st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+<button class="btn btn-sm btn-outline-primary">Save</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endfor %}{% endif %}
+{% endblock %}

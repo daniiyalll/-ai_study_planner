@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Progress{% endblock %}
+{% block content %}<h1 class="h3 mb-3">Progress &amp; analytics</h1>
+<div class="row g-3 mb-3"><div class="col-md-4"><div class="card p-3 text-center">
+<div class="stat-number">{{ weekly_minutes }} min</div><div class="text-muted">studied in the last 7 days</div></div></div></div>
+{% if rows %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="card p-3"><h2 class="h5">Preparation by subject</h2><canvas id="prepChart" height="220"></canvas></div></div>
+<div class="col-lg-6"><div class="card p-3"><h2 class="h5">Study minutes, last 7 days</h2><canvas id="weekChart" height="220"></canvas></div></div>
+<div class="col-12"><div class="card p-3"><h2 class="h5">Per-subject detail</h2>
+<div class="table-responsive"><table class="table align-middle mb-0">
+<thead><tr><th>Subject</th><th>Preparation</th><th>Completed</th><th>Missed</th><th>Minutes studied</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.subject.name }}</td>
+<td style="min-width:160px"><div class="progress"><div class="progress-bar bg-success" style="width:{{ r.subject.preparation }}%">{{ r.subject.preparation|round|int }}%</div></div></td>
+<td>{{ r.completed }}</td><td>{{ r.missed }}</td><td>{{ r.minutes }}</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% if logs %}<div class="col-12"><div class="card p-3"><h2 class="h5">Recent progress log</h2>
+<ul class="list-group list-group-flush">{% for log in logs %}
+<li class="list-group-item px-0">{{ log.created_at.strftime('%d %b %H:%M') }} — {{ log.minutes_studied }} min, preparation now {{ log.preparation_after|round|int }}% <span class="text-muted">({{ log.note }})</span></li>{% endfor %}</ul></div></div>{% endif %}
+</div>
+{% else %}<div class="card empty-state">Add subjects and complete sessions to see analytics here.</div>{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+const c = {{ chart|tojson }};
+if (document.getElementById('prepChart') && c.labels.length) {
+  new Chart(document.getElementById('prepChart'), {type:'bar',
+    data:{labels:c.labels, datasets:[
+      {label:'Preparation %', data:c.preparation, backgroundColor:'#198754'},
+      {label:'Completed sessions', data:c.completed, backgroundColor:'#4f7cff'},
+      {label:'Missed sessions', data:c.missed, backgroundColor:'#dc3545'}]},
+    options:{scales:{y:{beginAtZero:true}}}});
+  new Chart(document.getElementById('weekChart'), {type:'line',
+    data:{labels:c.week_labels, datasets:[{label:'Minutes', data:c.week_minutes,
+      borderColor:'#4f7cff', backgroundColor:'rgba(79,124,255,.15)', fill:true, tension:.3}]},
+    options:{scales:{y:{beginAtZero:true}}}});
+}
+</script>{% endblock %}

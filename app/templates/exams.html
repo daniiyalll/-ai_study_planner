@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Exams{% endblock %}
+{% block content %}<h1 class="h3 mb-3">Exams</h1>
+<div class="card p-3 mb-3"><h2 class="h5">Add exam</h2>
+{% if subjects %}<form class="row g-2" method="post" action="{{ url_for('main.exam_new') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="col-md-3"><input class="form-control" name="title" placeholder="Title e.g. Midterm" required></div>
+<div class="col-md-3"><select class="form-select" name="subject_id">{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><input class="form-control" type="date" name="exam_date" required></div>
+<div class="col-md-3"><input class="form-control" name="notes" placeholder="Notes (optional)"></div>
+<div class="col-md-1"><button class="btn btn-primary w-100">Add</button></div></form>
+{% else %}<p class="text-muted mb-0">Add a <a href="{{ url_for('main.subject_new') }}">subject</a> first.</p>{% endif %}</div>
+<div class="card p-3">{% if exams %}<div class="table-responsive"><table class="table align-middle mb-0">
+<thead><tr><th>Title</th><th>Subject</th><th>Date</th><th>Countdown</th><th></th></tr></thead><tbody>
+{% for e in exams %}<tr><td>{{ e.title }}{% if e.notes %}<div class="small text-muted">{{ e.notes }}</div>{% endif %}</td>
+<td>{{ e.subject.name }}</td><td>{{ e.exam_date }}</td>
+<td>{% if e.exam_date >= today %}{{ (e.exam_date-today).days }} day(s){% else %}<span class="text-muted">past</span>{% endif %}</td>
+<td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.exam_edit', exam_id=e.id) }}">Edit</a>
+<form class="d-inline" method="post" action="{{ url_for('main.exam_delete', exam_id=e.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state">No exams yet.</div>{% endif %}</div>
+{% endblock %}

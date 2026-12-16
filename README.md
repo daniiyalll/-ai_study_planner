@@ -1,0 +1,185 @@
+# AI Study Planner
+
+An AI-powered personalized study management and learning assistant, built from
+the project proposal: adaptive, priority-based study scheduling plus a
+dual-mode AI assistant (general study coach / LLM, and RAG over your own
+lecture PDFs).
+
+## Features
+
+- **Accounts** — register, log in/out, hashed passwords, profile page, CSRF-protected forms.
+- **Dashboard** — subject priorities with preparation bars, upcoming exams/assignments,
+  today's and upcoming sessions, Chart.js chart.
+- **Subjects** — CRUD with difficulty (Low/Medium/High), preparation %, target hours.
+  Priority score = difficulty (35) + preparation gap (45) + deadline urgency (20),
+  so the proposal's sample profile ranks AI/Web Technologies as High and
+  Database Systems as Medium.
+- **Exams & assignments** — CRUD linked to subjects, countdowns, overdue flags,
+  assignment done/reopen toggle.
+- **Weekly availability** — define free slots (e.g. Mon 17:00–20:00) with
+  overlap validation.
+- **Adaptive scheduling** — generates the next 7 days: blocks up to 90 minutes,
+  15-minute breaks, allocated by priority. Regenerating replaces future
+  *Scheduled* sessions but preserves *Completed/Missed* history.
+- **Sessions** — mark Completed (raises subject preparation, capped at 100%,
+  and logs progress) or Missed (adaptive re-planning automatically slots a
+  replacement session into a future free gap, or regenerates the plan).
+- **Progress & analytics** — per-subject preparation, completed vs missed,
+  minutes studied in the last 7 days, Chart.js charts, progress log.
+- **AI assistant (dual mode)**
+  - *PDF / RAG mode:* upload lecture PDFs (max 10 MB), text is extracted with
+    PyPDF, chunked, and indexed. Questions retrieve the most relevant chunks
+    (local TF-IDF/cosine) and answer with excerpts cited as `[document, p. N]`.
+  - *General mode:* uses an OpenAI-compatible LLM if you configure one;
+    otherwise a clearly labelled built-in local study coach answers
+    study-skills questions. It never pretends to be an LLM.
+  - *Auto mode:* uses PDF mode when your notes look relevant.
+- **Demo data** — one click on the dashboard loads Artificial Intelligence
+  (High, 40%), Database Systems (Medium, 65%), Web Technologies (High, 50%),
+  Mathematics, plus availability, exams, assignments, and a generated schedule.
+- **Small REST-ish API** — `GET /health`, `GET /api/stats` (login required).
+
+## Tech stack
+
+Python 3.10+, Flask, Flask-SQLAlchemy, **PostgreSQL** (via psycopg),
+HTML5/CSS3/JavaScript, Bootstrap 5, Chart.js, PyPDF. Optional
+OpenAI-compatible LLM via environment variables. Local TF-IDF retrieval
+instead of FAISS/Chroma (see Limitations).
+
+**PostgreSQL is required** — the app will not start without a
+`DATABASE_URL` pointing at PostgreSQL, and it prints setup instructions
+if the connection fails.
+
+## Run it on Windows 11 with VS Code
+
+1. Install **Python 3.10+** from python.org (tick "Add python.exe to PATH"),
+   **VS Code** with the Python extension, and **PostgreSQL** (see
+   "PostgreSQL setup" below — do that first).
+2. Unzip the project and open the `ai-study-planner` folder in VS Code
+   (**File → Open Folder**).
+3. Open a terminal in VS Code (**Terminal → New Terminal**) and run:
+
+   ```powershell
+   py -m venv .venv
+   .venv\Scripts\Activate.ps1
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   Copy-Item .env.example .env   # then edit .env: set DATABASE_URL (below)
+   python run.py
+   ```
+
+   If PowerShell blocks the activation script, run
+   `Set-ExecutionPolicy -Scope Process Bypass` once in that terminal, then
+   activate again. (In Command Prompt, use `.venv\Scripts\activate.bat`.)
+4. Open <http://127.0.0.1:5000> in your browser, register an account, then
+   click **Load demo data** on the dashboard to see a full generated plan —
+   or add your own subjects and availability and click **Generate schedule**.
+5. Stop the server with `Ctrl+C` in the terminal.
+
+On macOS/Linux the same steps work with `python3 -m venv .venv` and
+`source .venv/bin/activate`.
+
+## PostgreSQL setup (Windows)
+
+1. Install PostgreSQL from <https://www.postgresql.org/download/windows/>
+   (the installer includes pgAdmin and the `psql` command-line tool).
+   Remember the password you set for the `postgres` user.
+2. Create the database. Either in **pgAdmin**: right-click *Databases* →
+   *Create → Database…* → name it `ai_study_planner` → Save. Or in a
+   terminal / SQL Shell (psql):
+
+   ```powershell
+   psql -U postgres -c "CREATE DATABASE ai_study_planner;"
+   ```
+
+3. Copy `.env.example` to `.env` in the project root and set your password:
+
+   ```
+   DATABASE_URL=postgresql+psycopg://postgres:yourpassword@localhost:5432/ai_study_planner
+   SECRET_KEY=change-me-to-a-long-random-string
+   ```
+
+4. Install dependencies and run (from the VS Code terminal, venv active):
+
+   ```powershell
+   pip install -r requirements.txt
+   python run.py
+   ```
+
+   Tables are created automatically on first start via SQLAlchemy
+   (`db.create_all()`). `database/schema.sql` contains the same schema in
+   PostgreSQL dialect if you want to create/inspect tables manually:
+   `psql -U postgres -d ai_study_planner -f database/schema.sql`
+   (tables: users, subjects, exams, assignments, availability,
+   study_sessions, progress, uploaded_documents, document_chunks).
+
+If PostgreSQL isn't running, the database doesn't exist, or
+`DATABASE_URL` is missing/wrong, the app stops with a clear setup error
+explaining what to fix — it never silently uses a different database.
+
+## Configuration
+
+Set these in `.env` (copy from `.env.example`). Never commit a real `.env`.
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | **Required.** PostgreSQL URL, e.g. `postgresql+psycopg://postgres:yourpassword@localhost:5432/ai_study_planner` |
+| `SECRET_KEY` | Flask session secret. Set a long random value. |
+| `LLM_API_KEY` | Enables general/PDF LLM answers. Blank = local study coach + extractive RAG. |
+| `LLM_BASE_URL` | OpenAI-compatible base URL, default `https://api.openai.com/v1`. |
+| `LLM_MODEL` | Model name, default `gpt-4o-mini`. |
+
+## Tests
+
+```powershell
+python -m pytest -q
+```
+
+Tests cover the priority engine (including the proposal's sample profile),
+schedule allocation (90-minute cap, breaks, no overlaps, replacement slots),
+RAG chunking/retrieval/citations, and full auth + subject + seed + session
+flows through Flask's test client. The test harness uses its own isolated
+temporary test database so the suite runs without a live PostgreSQL server;
+that is test-only and is not a way to run the app.
+
+## Project structure
+
+```
+ai-study-planner/
+├── run.py                  # entry point: python run.py
+├── requirements.txt
+├── .env.example            # copy to .env to configure (never commit .env)
+├── app/
+│   ├── __init__.py         # app factory, CSRF protection
+│   ├── models.py           # SQLAlchemy models
+│   ├── routes.py           # all pages + /api/stats
+│   ├── services/
+│   │   ├── priority.py     # priority engine
+│   │   ├── scheduling.py   # schedule allocation + adaptive re-planning
+│   │   ├── rag.py          # PDF extraction, chunking, TF-IDF retrieval
+│   │   └── llm.py          # optional LLM + local study coach
+│   ├── templates/          # Bootstrap 5 pages
+│   └── static/css/style.css
+├── database/schema.sql     # PostgreSQL schema (reference / manual setup)
+└── tests/                  # pytest suite
+```
+
+## Known limitations / defaults chosen
+
+- **PostgreSQL is required** to run the app (see setup above). The schema
+  in `database/schema.sql` mirrors the SQLAlchemy models, which create the
+  tables automatically on first start.
+- **Local TF-IDF retrieval** instead of FAISS/Chroma embeddings: same
+  retrieve-then-answer RAG workflow, no heavy dependencies, works offline.
+  Swapping in embeddings later only means replacing `app/services/rag.py`'s
+  `retrieve()`.
+- **No LLM key = local study coach** for general questions (study-skills
+  guidance) and extractive, cited answers for PDF questions. Add
+  `LLM_API_KEY` for full general-knowledge answers.
+- Scanned/image-only PDFs have no extractable text and are rejected with a
+  clear message (OCR is out of scope).
+- Completing a session raises preparation by roughly 4% per study hour
+  (minimum 1%, capped at 100%). Un-completing a session does not subtract it
+  back — edit the subject's preparation % manually if needed.
+- Single-user-per-account design; no teacher portal, grading, or calendar
+  sync (out of scope per the proposal; listed there as future work).

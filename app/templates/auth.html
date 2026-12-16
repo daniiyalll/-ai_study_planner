@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ "Register" if mode=="register" else "Log in" }} · AI Study Planner{% endblock %}
+{% block content %}
+<div class="auth-wrap card p-4">
+  <h1 class="h3 text-center mb-1">🎓 AI Study Planner</h1>
+  <p class="text-center text-muted">Personalized, adaptive study schedules + an AI assistant for your lecture PDFs.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if mode == "register" %}
+    <div class="mb-3"><label class="form-label">Name</label><input class="form-control" name="name" required></div>
+    {% endif %}
+    <div class="mb-3"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required></div>
+    <div class="mb-3"><label class="form-label">Password</label><input class="form-control" type="password" name="password" required {% if mode=="register" %}minlength="6"{% endif %}></div>
+    <button class="btn btn-primary w-100">{{ "Create account" if mode=="register" else "Log in" }}</button>
+  </form>
+  <p class="text-center mt-3 mb-0">
+    {% if mode == "register" %}Already have an account? <a href="{{ url_for('main.login') }}">Log in</a>
+    {% else %}New here? <a href="{{ url_for('main.register') }}">Create an account</a>{% endif %}
+  </p>
+</div>
+{% endblock %}

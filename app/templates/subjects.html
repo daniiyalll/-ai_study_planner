@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Subjects{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+<h1 class="h3 mb-0">Subjects</h1><a class="btn btn-primary" href="{{ url_for('main.subject_new') }}">Add subject</a></div>
+{% if rows %}<div class="card p-3"><div class="table-responsive"><table class="table align-middle mb-0">
+<thead><tr><th>Name</th><th>Difficulty</th><th>Preparation</th><th>Target</th><th>Priority</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.subject.name }}</td><td>{{ r.subject.difficulty }}</td>
+<td style="min-width:150px"><div class="progress"><div class="progress-bar" style="width:{{ r.subject.preparation }}%">{{ r.subject.preparation|round|int }}%</div></div></td>
+<td>{{ r.subject.target_hours }} h</td>
+<td><span class="badge badge-{{ r.label }}">{{ r.label }} · {{ r.score }}</span></td>
+<td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.subject_edit', subject_id=r.subject.id) }}">Edit</a>
+<form class="d-inline" method="post" action="{{ url_for('main.subject_delete', subject_id=r.subject.id) }}" onsubmit="return confirm('Delete this subject and its data?')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% else %}<div class="card empty-state"><p>No subjects yet.</p><div><a class="btn btn-primary" href="{{ url_for('main.subject_new') }}">Add your first subject</a></div></div>{% endif %}
+<p class="text-muted small mt-2">Priority = difficulty (35) + preparation gap (45) + deadline urgency (20).</p>
+{% endblock %}
