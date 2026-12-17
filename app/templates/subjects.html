@@ -5,7 +5,7 @@
 {% if rows %}<div class="card p-3"><div class="table-responsive"><table class="table align-middle mb-0">
 <thead><tr><th>Name</th><th>Difficulty</th><th>Preparation</th><th>Target</th><th>Priority</th><th></th></tr></thead><tbody>
 {% for r in rows %}<tr><td>{{ r.subject.name }}</td><td>{{ r.subject.difficulty }}</td>
-<td style="min-width:150px"><div class="progress"><div class="progress-bar" style="width:{{ r.subject.preparation }}%">{{ r.subject.preparation|round|int }}%</div></div></td>
+<td style="min-width:150px"><div class="progress"><div class="progress-bar" data-progress="{{ r.subject.preparation }}" style="width:{{ r.subject.preparation }}%">{{ r.subject.preparation|round|int }}%</div></div></td>
 <td>{{ r.subject.target_hours }} h</td>
 <td><span class="badge badge-{{ r.label }}">{{ r.label }} · {{ r.score }}</span></td>
 <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.subject_edit', subject_id=r.subject.id) }}">Edit</a>

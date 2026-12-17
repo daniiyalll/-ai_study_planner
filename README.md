@@ -7,6 +7,11 @@ lecture PDFs).
 
 ## Features
 
+- **Animated UI + dark mode** — indigo/violet/cyan gradient design with an
+  animated ambient background, staggered card reveals, count-up stats,
+  animated progress bars and Chart.js charts, chat bubbles with a typing
+  indicator, and a light/dark theme toggle (persisted, respects your OS
+  setting and `prefers-reduced-motion`).
 - **Accounts** — register, log in/out, hashed passwords, profile page, CSRF-protected forms.
 - **Dashboard** — subject priorities with preparation bars, upcoming exams/assignments,
   today's and upcoming sessions, Chart.js chart.

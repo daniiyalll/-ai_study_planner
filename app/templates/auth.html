@@ -1,21 +1,43 @@
 {% extends "base.html" %}
 {% block title %}{{ "Register" if mode=="register" else "Log in" }} · AI Study Planner{% endblock %}
 {% block content %}
-<div class="auth-wrap card p-4">
-  <h1 class="h3 text-center mb-1">🎓 AI Study Planner</h1>
-  <p class="text-center text-muted">Personalized, adaptive study schedules + an AI assistant for your lecture PDFs.</p>
-  <form method="post">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    {% if mode == "register" %}
-    <div class="mb-3"><label class="form-label">Name</label><input class="form-control" name="name" required></div>
-    {% endif %}
-    <div class="mb-3"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required></div>
-    <div class="mb-3"><label class="form-label">Password</label><input class="form-control" type="password" name="password" required {% if mode=="register" %}minlength="6"{% endif %}></div>
-    <button class="btn btn-primary w-100">{{ "Create account" if mode=="register" else "Log in" }}</button>
-  </form>
-  <p class="text-center mt-3 mb-0">
-    {% if mode == "register" %}Already have an account? <a href="{{ url_for('main.login') }}">Log in</a>
-    {% else %}New here? <a href="{{ url_for('main.register') }}">Create an account</a>{% endif %}
-  </p>
+<div class="auth-shell">
+  <section class="auth-hero" aria-hidden="true">
+    <h1>Study smarter,<br>not longer. ✨</h1>
+    <p class="lead mt-3">A personalized plan that adapts when life happens — plus an AI assistant that answers from your own lecture PDFs.</p>
+    <div class="hero-ring">
+      <svg width="118" height="118" viewBox="0 0 118 118">
+        <circle class="ring-bg" cx="59" cy="59" r="50" fill="none" stroke-width="11"/>
+        <circle class="ring-fg" cx="59" cy="59" r="50" fill="none" stroke-width="11"/>
+      </svg>
+      <div class="ring-label"><span>78%<small>PREPARED</small></span></div>
+    </div>
+    <div class="chip-row">
+      <span class="feature-chip">🗓️ Adaptive schedule</span>
+      <span class="feature-chip">🎯 Priority engine</span>
+      <span class="feature-chip">🤖 PDF AI chat</span>
+      <span class="feature-chip">📈 Progress analytics</span>
+    </div>
+  </section>
+  <section class="auth-panel">
+    <div class="text-center mb-4">
+      <span class="auth-mark">🎓</span>
+      <h2 class="h3 mb-1">{{ "Create your account" if mode=="register" else "Welcome back" }}</h2>
+      <p class="text-muted mb-0">{{ "Start planning in under a minute." if mode=="register" else "Your study plan missed you." }}</p>
+    </div>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if mode == "register" %}
+      <div class="mb-3"><label class="form-label" for="name">Name</label><input class="form-control" id="name" name="name" autocomplete="name" placeholder="Your name" required></div>
+      {% endif %}
+      <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" autocomplete="email" placeholder="you@university.edu" required></div>
+      <div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" type="password" name="password" autocomplete="{{ 'new-password' if mode=='register' else 'current-password' }}" placeholder="••••••••" required {% if mode=="register" %}minlength="6"{% endif %}></div>
+      <button class="btn btn-primary w-100 py-2">{{ "Create account 🚀" if mode=="register" else "Log in →" }}</button>
+    </form>
+    <p class="text-center mt-3 mb-0">
+      {% if mode == "register" %}Already have an account? <a href="{{ url_for('main.login') }}">Log in</a>
+      {% else %}New here? <a href="{{ url_for('main.register') }}">Create an account</a>{% endif %}
+    </p>
+  </section>
 </div>
 {% endblock %}
