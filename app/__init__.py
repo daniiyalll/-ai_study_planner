@@ -1,5 +1,7 @@
 import os
 import secrets
+import tempfile
+import warnings
 
 from flask import Flask, abort, request, session
 
@@ -7,12 +9,35 @@ from .models import db
 
 SETUP_HINT = (
     "AI Study Planner requires PostgreSQL.\n"
-    "1. Install PostgreSQL and create a database named ai_study_planner "
-    "(see README, 'PostgreSQL setup').\n"
-    "2. Copy .env.example to .env and set:\n"
+    "Locally: install PostgreSQL, create a database named ai_study_planner "
+    "(see README, 'PostgreSQL setup'), copy .env.example to .env and set:\n"
     "   DATABASE_URL=postgresql+psycopg://postgres:yourpassword@localhost:5432/ai_study_planner\n"
-    "3. Run: python run.py"
+    "then run: python run.py\n"
+    "On Vercel: set DATABASE_URL (e.g. a Neon connection string, "
+    "postgresql://...?sslmode=require) and SECRET_KEY in the project's "
+    "Environment Variables (see README, 'Deploy on Vercel')."
 )
+
+
+def _writable_dir(preferred, fallback_name):
+    """Return a writable directory, falling back to the temp dir.
+
+    Serverless filesystems (Vercel) are read-only except for /tmp, so the
+    instance/upload folders must not assume the project dir is writable.
+    UPLOAD_FOLDER env var overrides the upload location explicitly.
+    """
+    for candidate in (preferred,
+                      os.path.join(tempfile.gettempdir(), fallback_name)):
+        try:
+            os.makedirs(candidate, exist_ok=True)
+            probe = os.path.join(candidate, ".write-test")
+            with open(probe, "w") as fh:
+                fh.write("ok")
+            os.remove(probe)
+            return candidate
+        except OSError:
+            continue
+    return tempfile.gettempdir()
 
 
 def _postgres_url():
@@ -33,10 +58,14 @@ def _postgres_url():
 
 
 def create_app(test_config=None):
+    # Templates/static resolve relative to the app package (not cwd), so
+    # they work unchanged in Vercel's serverless filesystem.
     app = Flask(__name__, instance_relative_config=True)
-    os.makedirs(app.instance_path, exist_ok=True)
-    upload_dir = os.path.join(app.instance_path, "uploads")
-    os.makedirs(upload_dir, exist_ok=True)
+    upload_dir = _writable_dir(
+        os.environ.get("UPLOAD_FOLDER")
+        or os.path.join(app.instance_path, "uploads"),
+        "ai-study-planner-uploads",
+    )
 
     # Tests inject their own isolated database URI via test_config; the real
     # app always requires PostgreSQL through DATABASE_URL (no fallback).
@@ -45,10 +74,35 @@ def create_app(test_config=None):
     else:
         database_url = _postgres_url()
 
+    secret_key = os.environ.get("SECRET_KEY", "").strip()
+    if not secret_key:
+        if os.environ.get("VERCEL"):
+            warnings.warn(
+                "SECRET_KEY is not set: sessions will not survive restarts "
+                "and are not secure. Set SECRET_KEY in Vercel Environment "
+                "Variables.", RuntimeWarning, stacklevel=2)
+        secret_key = "dev-only-change-me-in-env"
+
+    # Serverless-friendly pooling for hosted Postgres (e.g. Neon): verify
+    # connections before use (cold starts / idle drops), recycle often, and
+    # keep the pool tiny since each function instance is short-lived. These
+    # options are harmless for a local PostgreSQL too. SQLite (tests only)
+    # does not accept pool sizing, so only apply them to PostgreSQL URLs.
+    engine_options = {}
+    if database_url.startswith("postgresql"):
+        engine_options = {
+            "pool_pre_ping": True,
+            "pool_recycle": 300,
+            "pool_size": 2,
+            "max_overflow": 3,
+            "pool_timeout": 10,
+        }
+
     app.config.update(
-        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me-in-env"),
+        SECRET_KEY=secret_key,
         SQLALCHEMY_DATABASE_URI=database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        SQLALCHEMY_ENGINE_OPTIONS=engine_options,
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,  # 10 MB uploads
         UPLOAD_FOLDER=upload_dir,
     )
@@ -77,13 +131,16 @@ def create_app(test_config=None):
     app.register_blueprint(bp)
 
     with app.app_context():
+        # Idempotent: safe on every cold start; creates tables if missing,
+        # no-op if they already exist.
         try:
             db.create_all()
         except Exception as exc:
             raise RuntimeError(
-                "Could not connect to PostgreSQL. Check that PostgreSQL is "
-                "running, the ai_study_planner database exists, and the "
-                "username/password/port in DATABASE_URL in your .env are "
-                f"correct.\n{SETUP_HINT}\nOriginal error: {exc}"
+                "Could not connect to PostgreSQL. Check DATABASE_URL "
+                "(locally in .env, on Vercel in Environment Variables): "
+                "host, database name, username/password, and that the "
+                f"database server is reachable.\n{SETUP_HINT}\n"
+                f"Original error: {exc}"
             ) from exc
     return app

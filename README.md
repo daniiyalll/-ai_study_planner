@@ -159,9 +159,54 @@ Any OpenAI-compatible provider works the same way — `.env.example` includes
 ready-to-uncomment blocks for OpenAI and Google Gemini. Never commit your
 real key: `.env` is gitignored, keep it that way.
 
+## Deploy on Vercel (free)
+
+The app is Vercel-ready: `api/index.py` exposes the Flask app to Vercel's
+Python runtime and `vercel.json` routes all paths to it. Vercel has no
+database of its own, so use a free hosted PostgreSQL from Neon.
+
+1. **Create the database (Neon):** sign up at
+   [neon.tech](https://neon.tech) (GitHub login works), create a project,
+   and copy the connection string. It looks like
+   `postgresql://user:password@ep-xxxx.region.aws.neon.tech/neondb?sslmode=require`
+   — paste it as-is; the app handles the format. Tables are created
+   automatically on first start.
+2. **Import into Vercel:** sign up at [vercel.com](https://vercel.com)
+   with GitHub, click **Add New → Project**, and import
+   `daniiyalll/-ai_study_planner`. Keep the default settings (no build
+   command or output directory needed).
+3. **Set Environment Variables** in the Vercel project before deploying:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | The Neon connection string from step 1 |
+   | `SECRET_KEY` | A long random string (generate one, e.g. `python -c "import secrets; print(secrets.token_hex(32))"`) |
+   | `LLM_API_KEY` | Optional — your Groq key (`gsk_...`) for real LLM answers |
+   | `LLM_BASE_URL` | Optional — `https://api.groq.com/openai/v1` |
+   | `LLM_MODEL` | Optional — `llama-3.3-70b-versatile` |
+
+4. Click **Deploy**. You get a public `https://<project>.vercel.app` URL;
+   every push to `main` redeploys automatically. Check `/health` on the
+   deployed URL to confirm the app and database are up.
+
+Notes for the free tier:
+
+- **Cold starts:** after inactivity the first request can take a few
+  seconds while the serverless function and database wake up. This is
+  normal on free hosting.
+- **Uploaded PDFs are ephemeral on Vercel:** the serverless filesystem is
+  read-only except `/tmp`, so uploaded lecture PDFs (and their extracted
+  chunks' source files) may disappear between deployments/restarts.
+  Re-upload if the assistant loses a document. Locally, uploads persist
+  in `instance/uploads/`.
+- Never put real secrets in the repo — Vercel Environment Variables and
+  your local `.env` (gitignored) are the only places they belong.
+
+
 ## Tests
 
 ```powershell
+pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
@@ -177,7 +222,9 @@ that is test-only and is not a way to run the app.
 ```
 ai-study-planner/
 ├── run.py                  # entry point: python run.py
-├── requirements.txt
+├── api/index.py            # Vercel serverless entry point
+├── vercel.json             # routes all paths to the Flask app
+├── requirements.txt        # runtime deps (requirements-dev.txt adds pytest)
 ├── .env.example            # copy to .env to configure (never commit .env)
 ├── app/
 │   ├── __init__.py         # app factory, CSRF protection
@@ -211,5 +258,7 @@ ai-study-planner/
 - Completing a session raises preparation by roughly 4% per study hour
   (minimum 1%, capped at 100%). Un-completing a session does not subtract it
   back — edit the subject's preparation % manually if needed.
+- **Uploaded PDFs are ephemeral on Vercel** (serverless `/tmp` storage);
+  they persist locally in `instance/uploads/`.
 - Single-user-per-account design; no teacher portal, grading, or calendar
   sync (out of scope per the proposal; listed there as future work).
