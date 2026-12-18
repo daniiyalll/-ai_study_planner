@@ -11,12 +11,12 @@
 {% elif not grouped %}<div class="card empty-state">No sessions yet — click “Generate next 7 days”.</div>
 {% else %}
 {% for day, sessions in grouped.items() %}
-<div class="card p-3 mb-3"><h2 class="h5">{{ day.strftime('%A %d %b %Y') }}{% if day==today %} <span class="badge bg-primary">today</span>{% endif %}</h2>
+<div class="card p-3 mb-3"><h2 class="h5">{{ day.strftime('%A %d %b %Y') }}{% if day==today %} <span class="badge bg-primary">Today</span>{% endif %}</h2>
 <div class="table-responsive"><table class="table align-middle mb-0">
 <thead><tr><th>Time</th><th>Activity</th><th>Status</th><th class="text-end">Update</th></tr></thead><tbody>
 {% for s in sessions %}<tr class="{{ 'text-muted' if s.kind=='break' }}">
 <td>{{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }}</td>
-<td>{% if s.kind=='break' %}☕ Break{% else %}<strong>{{ s.subject.name if s.subject else 'Study' }}</strong>{% endif %}
+<td>{% if s.kind=='break' %}Break{% else %}<strong>{{ s.subject.name if s.subject else 'Study' }}</strong>{% endif %}
 {% if s.note and s.kind!='break' %}<div class="small text-muted">{{ s.note }}</div>{% endif %}</td>
 <td><span class="badge {{ 'bg-success' if s.status=='Completed' else 'bg-danger' if s.status=='Missed' else 'bg-secondary' }}">{{ s.status }}</span></td>
 <td class="text-end">{% if s.kind=='study' %}

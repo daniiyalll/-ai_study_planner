@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Dashboard{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1 class="h3">Dashboard <span class="grad-text">overview</span></h1>
+  <div><h1 class="h3">Dashboard</h1><p class="page-subtitle">Your subjects, priorities, and upcoming work at a glance.</p></div>
   <div class="d-flex gap-2">
     <form method="post" action="{{ url_for('main.seed_demo') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -16,8 +16,8 @@
   {% for label, value in [('Subjects', stats.subjects), ('Upcoming exams', stats.exams),
       ('Pending assignments', stats.assignments), ('Avg. preparation', stats.avg_preparation ~ '%'),
       ('Sessions completed', stats.completed), ('Sessions missed', stats.missed)] %}
-  <div class="col-6 col-lg-2"><div class="card stat-card p-3">
-    <div class="stat-number">{{ value }}</div><div class="text-muted small">{{ label }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat-card">
+    <div class="stat-label">{{ label }}</div><div class="stat-number">{{ value }}</div></div></div>
   {% endfor %}
 </div>
 
@@ -34,7 +34,7 @@
       <tbody>{% for r in rows %}<tr>
         <td>{{ r.subject.name }}{% if r.days is not none %}<div class="small text-muted">deadline in {{ r.days }} day(s)</div>{% endif %}</td>
         <td>{{ r.subject.difficulty }}</td>
-        <td style="min-width:140px"><div class="progress"><div class="progress-bar" data-progress="{{ r.subject.preparation }}" style="width:{{ r.subject.preparation }}%">{{ r.subject.preparation|round|int }}%</div></div></td>
+        <td style="min-width:140px"><div class="progress-cell"><div class="progress" role="progressbar" aria-valuenow="{{ r.subject.preparation|round|int }}" aria-valuemin="0" aria-valuemax="100" aria-label="Preparation"><div class="progress-bar" data-progress="{{ r.subject.preparation }}" style="width:{{ r.subject.preparation }}%"></div></div><span class="progress-value">{{ r.subject.preparation|round|int }}%</span></div></td>
         <td><span class="badge badge-{{ r.label }}">{{ r.label }} · {{ r.score }}</span></td>
       </tr>{% endfor %}</tbody></table></div>
   </div></div>
@@ -59,7 +59,7 @@
     {% if upcoming_assignments %}<ul class="list-group list-group-flush">
       {% for a in upcoming_assignments %}<li class="list-group-item px-0"><strong>{{ a.title }}</strong>
       <div class="small text-muted">{{ a.subject.name }} · due {{ a.due_date }} (in {{ (a.due_date - today).days }} days)</div></li>{% endfor %}</ul>
-    {% else %}<p class="text-muted mb-0">No pending assignments. 🎉</p>{% endif %}
+    {% else %}<p class="text-muted mb-0">No pending assignments.</p>{% endif %}
   </div></div>
 
   <div class="col-12"><div class="card p-3"><h2 class="h5">Coming up</h2>
@@ -79,13 +79,12 @@
 const chartData = {{ chart|tojson }};
 if (document.getElementById('dashChart') && chartData.labels.length) {
   const ctx=document.getElementById('dashChart').getContext('2d');
-  const grad=(a,b)=>{const g=ctx.createLinearGradient(0,0,0,240);g.addColorStop(0,a);g.addColorStop(1,b);return g;};
   new Chart(ctx, {type:'bar',
     data:{labels:chartData.labels, datasets:[
-      {label:'Preparation %', data:chartData.preparation, backgroundColor:grad('#818cf8','#6366f1'), borderRadius:9, borderSkipped:false},
-      {label:'Priority score', data:chartData.priority, backgroundColor:grad('#f0abfc','#d946ef'), borderRadius:9, borderSkipped:false}]},
+      {label:'Preparation %', data:chartData.preparation, backgroundColor:'#4f46e5', borderRadius:4, borderSkipped:false, maxBarThickness:28},
+      {label:'Priority score', data:chartData.priority, backgroundColor:'#94a3b8', borderRadius:4, borderSkipped:false, maxBarThickness:28}]},
     options:{scales:{y:{min:0,max:100},x:{grid:{display:false}}}, responsive:true,
-      animation:{duration:1200,easing:'easeOutQuart',delay:(c)=>c.dataIndex*110}}});
+      plugins:{legend:{position:'bottom',labels:{boxWidth:12,boxHeight:12,usePointStyle:true}}}}});
 }
 </script>
 {% endblock %}

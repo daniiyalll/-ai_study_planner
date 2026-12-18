@@ -1,8 +1,10 @@
 {% extends "base.html" %}{% block title %}AI Assistant{% endblock %}
-{% block content %}<h1 class="h3 mb-2">AI Study <span class="grad-text">Assistant</span> 🤖</h1>
-<p class="text-muted">Two modes: <strong>PDF (RAG)</strong> answers from your uploaded lecture PDFs with citations;
-<strong>General</strong> {% if llm_configured %}uses your configured LLM.{% else %}currently uses the built-in local study coach (no LLM key configured — see README to add one).{% endif %}
-<strong>Auto</strong> picks PDF when your notes look relevant.</p>
+{% block content %}
+<div class="page-head"><div><h1 class="h3">AI Assistant</h1>
+<p class="page-subtitle">Ask questions in general mode, or get answers grounded in your uploaded lecture PDFs with page citations.</p></div>
+{% if llm_configured %}<span class="mode-note"><span class="dot" aria-hidden="true"></span>LLM connected</span>
+{% else %}<span class="mode-note"><span class="dot off" aria-hidden="true"></span>Local study coach — no LLM key configured</span>{% endif %}
+</div>
 <div class="row g-3">
 <div class="col-lg-7">
   <div class="card p-3 p-md-4 mb-3"><h2 class="h5">Ask a question</h2>
@@ -11,7 +13,7 @@
     <div class="bubble bubble-user"><div class="bubble-meta">You</div>{{ question }}</div>
     <div class="bubble bubble-ai"><div class="bubble-meta">Assistant · {{ mode_used }}</div>{{ answer }}</div>
     {% elif not answer %}
-    <div class="bubble bubble-ai"><div class="bubble-meta">Assistant</div>Hi! Ask me anything about your subjects — or upload a lecture PDF and I'll answer straight from your notes, with citations. 📚</div>
+    <div class="bubble bubble-ai"><div class="bubble-meta">Assistant</div>Hello. Ask a question about your subjects, or upload a lecture PDF and I will answer from your notes with citations.</div>
     {% endif %}
   </div>
   <form method="post" id="ask-form">
@@ -20,14 +22,15 @@
       placeholder="e.g. What is normalization in databases?">{{ question }}</textarea></div>
     <div class="d-flex gap-2">
       <select class="form-select" name="mode" style="max-width:220px" aria-label="Answer mode">
-        <option value="auto">✨ Auto</option><option value="pdf">📄 PDF / RAG</option><option value="general">💬 General</option>
+        <option value="auto">Auto</option><option value="pdf">PDF / RAG</option><option value="general">General</option>
       </select>
-      <button class="btn btn-primary flex-grow-1" type="submit">Ask ✨</button>
+      <button class="btn btn-primary flex-grow-1" type="submit">Ask</button>
     </div>
+    <div class="form-text mt-2">Auto uses your PDFs when they look relevant; PDF mode answers only from your notes; General mode {% if llm_configured %}uses the configured LLM{% else %}uses the built-in local study coach until an LLM key is added (see README){% endif %}.</div>
   </form>
   {% if answer and sources %}<h3 class="h6 mt-4">Retrieved excerpts</h3>
   {% for s in sources %}<div class="source-card border rounded p-3 mb-2 small">
-    <strong>📄 {{ s.document_name }}{% if s.page_number %}, p. {{ s.page_number }}{% endif %}</strong>
+    <strong>{{ s.document_name }}{% if s.page_number %}, p. {{ s.page_number }}{% endif %}</strong>
     <span class="text-muted">(relevance {{ s.score }})</span><br>{{ s.content[:400] }}{% if s.content|length>400 %}…{% endif %}</div>{% endfor %}{% endif %}
   </div>
 </div>
@@ -36,18 +39,18 @@
   <form method="post" action="{{ url_for('main.assistant_upload') }}" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="dropzone mb-3">
-      <span class="dz-ico" aria-hidden="true">📄</span>
-      <div class="fw-bold mb-1">Drop your lecture PDF here</div>
+      <span class="dz-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+      <div class="fw-semibold mb-1">Drag and drop your lecture PDF here</div>
       <div class="small text-muted mb-3">or choose a file below — PDF only, max 10 MB</div>
       <input class="form-control" type="file" name="pdf" accept="application/pdf,.pdf" required aria-label="Lecture PDF">
     </div>
-    <button class="btn btn-outline-primary w-100">Upload &amp; index</button>
+    <button class="btn btn-outline-primary w-100">Upload and index</button>
     <div class="form-text mt-2">Text is extracted and chunked for retrieval, so answers can cite your notes.</div>
   </form></div>
   <div class="card p-3 p-md-4"><h2 class="h5">Your documents</h2>
   {% if documents %}<ul class="list-group list-group-flush">{% for d in documents %}
     <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-      <span>📄 {{ d.filename }}<div class="small text-muted">{{ d.page_count }} pages · {{ d.chunks|length }} chunks · {{ d.created_at.strftime('%d %b %Y') }}</div></span>
+      <span>{{ d.filename }}<div class="small text-muted">{{ d.page_count }} pages · {{ d.chunks|length }} chunks · {{ d.created_at.strftime('%d %b %Y') }}</div></span>
       <form method="post" action="{{ url_for('main.document_delete', document_id=d.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button class="btn btn-sm btn-outline-danger">Delete</button></form></li>{% endfor %}</ul>

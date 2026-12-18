@@ -1,8 +1,10 @@
 """Optional OpenAI-compatible LLM + honest local study-coach fallback.
 
 Set LLM_API_KEY (and optionally LLM_BASE_URL / LLM_MODEL) to enable the
-LLM. Without a key, answers come from a small rule-based study coach and
-are labelled as such -- it never pretends to be an LLM.
+LLM. Defaults target Groq's free tier (llama-3.3-70b-versatile); any
+OpenAI-compatible provider works -- see .env.example. Without a key,
+answers come from a small rule-based study coach and are labelled as
+such -- it never pretends to be an LLM.
 """
 import json
 import os
@@ -11,13 +13,13 @@ import urllib.request
 
 
 def llm_configured():
-    return bool(os.environ.get("LLM_API_KEY"))
+    return bool((os.environ.get("LLM_API_KEY") or "").strip())
 
 
 def ask_llm(question, context=""):
     """Call an OpenAI-compatible /chat/completions endpoint. Raises on error."""
-    base = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-    model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
+    base = (os.environ.get("LLM_BASE_URL") or "https://api.groq.com/openai/v1").strip().rstrip("/")
+    model = (os.environ.get("LLM_MODEL") or "llama-3.3-70b-versatile").strip()
     system = ("You are a helpful study assistant for a university student. "
               "Explain clearly, use examples, and keep answers focused.")
     if context:
@@ -33,7 +35,7 @@ def ask_llm(question, context=""):
     request = urllib.request.Request(
         base + "/chat/completions", data=payload, method="POST",
         headers={"Content-Type": "application/json",
-                 "Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
+                 "Authorization": f"Bearer {os.environ['LLM_API_KEY'].strip()}"},
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         data = json.loads(response.read().decode("utf-8"))
